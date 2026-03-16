@@ -1,0 +1,212 @@
+import { useEffect, useRef } from "react";
+
+const entities = {
+  STUDENT: {
+    x: 400, y: 300,
+    attrs: ["Student_ID (PK)", "Name", "DOB", "Gender", "Phone", "Email", "Address"],
+    color: "#1a3a5c",
+    accent: "#4a9eff"
+  },
+  DEPARTMENT: {
+    x: 80, y: 120,
+    attrs: ["Dept_ID (PK)", "Dept_Name", "HOD"],
+    color: "#1a3a5c",
+    accent: "#4a9eff"
+  },
+  COURSE: {
+    x: 720, y: 120,
+    attrs: ["Course_ID (PK)", "Course_Name", "Credits", "Semester"],
+    color: "#1a3a5c",
+    accent: "#4a9eff"
+  },
+  FACULTY: {
+    x: 80, y: 480,
+    attrs: ["Faculty_ID (PK)", "Name", "Designation", "Email"],
+    color: "#1a3a5c",
+    accent: "#4a9eff"
+  },
+  EXAM: {
+    x: 720, y: 480,
+    attrs: ["Exam_ID (PK)", "Exam_Type", "Date", "Max_Marks"],
+    color: "#1a3a5c",
+    accent: "#4a9eff"
+  },
+  RESULT: {
+    x: 400, y: 620,
+    attrs: ["Result_ID (PK)", "Marks_Obtained", "Grade", "Status"],
+    color: "#1a3a5c",
+    accent: "#4a9eff"
+  }
+};
+
+const relationships = [
+  { from: "STUDENT", to: "DEPARTMENT", label: "Belongs To", cardFrom: "M", cardTo: "1" },
+  { from: "STUDENT", to: "COURSE", label: "Enrolls In", cardFrom: "M", cardTo: "M" },
+  { from: "FACULTY", to: "COURSE", label: "Teaches", cardFrom: "1", cardTo: "M" },
+  { from: "FACULTY", to: "DEPARTMENT", label: "Works In", cardFrom: "M", cardTo: "1" },
+  { from: "STUDENT", to: "EXAM", label: "Appears In", cardFrom: "M", cardTo: "M" },
+  { from: "RESULT", to: "STUDENT", label: "Belongs To", cardFrom: "M", cardTo: "1" },
+  { from: "RESULT", to: "EXAM", label: "Generated For", cardFrom: "M", cardTo: "1" },
+];
+
+const BOX_W = 190;
+const BOX_H_BASE = 44;
+const ROW_H = 22;
+
+function getBoxCenter(key) {
+  const e = entities[key];
+  const h = BOX_H_BASE + entities[key].attrs.length * ROW_H;
+  return { x: e.x + BOX_W / 2, y: e.y + h / 2 };
+}
+
+function getEdgePoint(key, tx, ty) {
+  const e = entities[key];
+  const h = BOX_H_BASE + e.attrs.length * ROW_H;
+  const cx = e.x + BOX_W / 2;
+  const cy = e.y + h / 2;
+  const dx = tx - cx, dy = ty - cy;
+  const absDx = Math.abs(dx), absDy = Math.abs(dy);
+  if (absDx * h > absDy * BOX_W) {
+    const sx = dx > 0 ? 1 : -1;
+    return { x: cx + sx * BOX_W / 2, y: cy + dy * (BOX_W / 2) / absDx };
+  } else {
+    const sy = dy > 0 ? 1 : -1;
+    return { x: cx + dx * (h / 2) / absDy, y: cy + sy * h / 2 };
+  }
+}
+
+export default function ERDiagram() {
+  return (
+    <div style={{
+      background: "#0a1628",
+      minHeight: "100vh",
+      fontFamily: "'Georgia', serif",
+      padding: "20px",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center"
+    }}>
+      <div style={{ marginBottom: 16, textAlign: "center" }}>
+        <div style={{ color: "#4a9eff", fontSize: 11, letterSpacing: 4, textTransform: "uppercase", marginBottom: 4 }}>
+          II B.Sc CSDA — Assignment 2
+        </div>
+        <h1 style={{ color: "#e8f4ff", fontSize: 22, margin: 0, fontWeight: "bold", letterSpacing: 1 }}>
+          Student Information System
+        </h1>
+        <div style={{ color: "#4a9eff", fontSize: 12, marginTop: 4 }}>Entity-Relationship Diagram</div>
+      </div>
+
+      <svg width="960" height="780" style={{ display: "block", maxWidth: "100%" }} viewBox="0 0 960 780">
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#4a9eff" opacity="0.7" />
+          </marker>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+            <feMerge><feMergeNode in="coloredBlur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+        </defs>
+
+        {/* Relationship lines */}
+        {relationships.map((rel, i) => {
+          const fc = getBoxCenter(rel.from);
+          const tc = getBoxCenter(rel.to);
+          const fp = getEdgePoint(rel.from, tc.x, tc.cy || tc.y);
+          const tp = getEdgePoint(rel.to, fc.x, fc.cy || fc.y);
+          const mx = (fp.x + tp.x) / 2;
+          const my = (fp.y + tp.y) / 2;
+          return (
+            <g key={i}>
+              <line
+                x1={fp.x} y1={fp.y} x2={tp.x} y2={tp.y}
+                stroke="#4a9eff" strokeWidth="1.5" strokeOpacity="0.45"
+                strokeDasharray="6,3"
+                markerEnd="url(#arrow)"
+              />
+              {/* Relationship diamond */}
+              <g transform={`translate(${mx},${my})`}>
+                <rect x="-38" y="-11" width="76" height="22" rx="4"
+                  fill="#0d2240" stroke="#4a9eff" strokeWidth="1" strokeOpacity="0.7" />
+                <text textAnchor="middle" y="4" fontSize="9.5" fill="#a0cfff" fontStyle="italic">
+                  {rel.label}
+                </text>
+              </g>
+              {/* Cardinalities */}
+              <text x={fp.x + (tp.x - fp.x) * 0.12} y={fp.y + (tp.y - fp.y) * 0.12 - 6}
+                fontSize="11" fill="#f0c040" fontWeight="bold" textAnchor="middle">{rel.cardFrom}</text>
+              <text x={tp.x - (tp.x - fp.x) * 0.12} y={tp.y - (tp.y - fp.y) * 0.12 - 6}
+                fontSize="11" fill="#f0c040" fontWeight="bold" textAnchor="middle">{rel.cardTo}</text>
+            </g>
+          );
+        })}
+
+        {/* Entity boxes */}
+        {Object.entries(entities).map(([key, e]) => {
+          const h = BOX_H_BASE + e.attrs.length * ROW_H;
+          return (
+            <g key={key} filter="url(#glow)">
+              {/* Header */}
+              <rect x={e.x} y={e.y} width={BOX_W} height={BOX_H_BASE}
+                rx="6" ry="6"
+                fill={e.accent} opacity="0.92" />
+              <text x={e.x + BOX_W / 2} y={e.y + 28}
+                textAnchor="middle" fontSize="13" fontWeight="bold"
+                fill="#0a1628" fontFamily="'Georgia', serif" letterSpacing="1">
+                {key}
+              </text>
+              {/* Attrs box */}
+              <rect x={e.x} y={e.y + BOX_H_BASE} width={BOX_W} height={e.attrs.length * ROW_H}
+                rx="0" ry="0"
+                fill="#0d2240" stroke={e.accent} strokeWidth="1.5" strokeOpacity="0.7"
+              />
+              <rect x={e.x} y={e.y + BOX_H_BASE + e.attrs.length * ROW_H - 8} width={BOX_W} height={8}
+                rx="6" ry="6"
+                fill="#0d2240" stroke={e.accent} strokeWidth="1.5" strokeOpacity="0.7"
+              />
+              {e.attrs.map((attr, ai) => {
+                const isPK = attr.includes("(PK)");
+                return (
+                  <g key={ai}>
+                    {ai % 2 === 0 && (
+                      <rect x={e.x + 1} y={e.y + BOX_H_BASE + ai * ROW_H}
+                        width={BOX_W - 2} height={ROW_H}
+                        fill="#ffffff" fillOpacity="0.03" />
+                    )}
+                    <text
+                      x={e.x + 12} y={e.y + BOX_H_BASE + ai * ROW_H + 15}
+                      fontSize="10.5"
+                      fill={isPK ? "#f0c040" : "#a0cfff"}
+                      fontWeight={isPK ? "bold" : "normal"}
+                      fontFamily="'Courier New', monospace"
+                    >
+                      {isPK ? "🔑 " : "• "}{attr}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Legend */}
+      <div style={{
+        display: "flex", gap: 28, marginTop: 10,
+        background: "#0d2240", borderRadius: 8, padding: "10px 24px",
+        border: "1px solid #1a3a5c"
+      }}>
+        {[
+          { color: "#f0c040", label: "PK — Primary Key" },
+          { color: "#4a9eff", label: "Entity" },
+          { color: "#f0c040", label: "M / 1 — Cardinality" },
+          { color: "#a0cfff", label: "Attribute" },
+        ].map((l, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 7 }}>
+            <div style={{ width: 12, height: 12, borderRadius: 3, background: l.color }} />
+            <span style={{ color: "#a0cfff", fontSize: 11 }}>{l.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
